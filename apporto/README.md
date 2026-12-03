@@ -68,7 +68,55 @@ After a VM clone or a hostname/IP change, `microk8s kubectl get pods -A` may sho
    > **Warning:** Disabling the registry deletes its PVC, so any images previously pushed to `localhost:32000` are lost. Re-push them after the registry is back up.
 
    **Verification:** Run `microk8s kubectl get pods -n container-registry` and confirm the new `registry` pod reaches `1/1 Running`.
-   
+
+## MicroK8s Reset and Local Registry Setup
+ 
+Use this when the node is stuck (for example a hung `microk8s reset`, or a registry pod Pending because its volume is pinned to a dead node) and you need a clean MicroK8s.
+ 
+> **Warning:** `snap remove microk8s --purge` deletes the cluster state, all deployments, and all persistent volumes, including images stored in the local registry. Re-push your images afterwards.
+ 
+### 1. Remove and reinstall MicroK8s
+ 
+```bash
+# Run:
+sudo snap remove microk8s --purge
+ 
+# Reinstall MicroK8s cleanly
+sudo snap install microk8s --classic
+ 
+# Ensure your user has permissions without sudo
+sudo usermod -a -G microk8s $USER
+sudo chown -f -R $USER ~/.kube
+```
+ 
+Log out and back in (or run `newgrp microk8s`) so the new group membership takes effect.
+ 
+### 2. Wait for the node to be Ready
+ 
+```bash
+microk8s status --wait-ready
+microk8s kubectl get nodes
+```
+ 
+### 3. Enable the local registry
+ 
+```bash
+microk8s enable registry
+```
+ 
+To use a larger volume than the default 20Gi, set the size at enable time:
+ 
+```bash
+microk8s enable registry:size=40Gi
+```
+
+Verify if its running:
+
+```bash
+microk8s kubectl get pods -A
+```
+You should see all the pods running up now. If not, feel free to text us on teams channel.
+
 ## Launching applications
 
 You can launch the following GUI applicaitons from the VM:
